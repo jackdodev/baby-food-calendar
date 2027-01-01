@@ -116,7 +116,7 @@ function refresh() {
 
 /* ---------- flipping ---------- */
 let flip = null;
-function finishFlip() { flip?.done(); }
+function finishFlip() { if (flip) { flip.after = null; flip.done(); } }
 
 function goTo(target) {
   const from = pageStart(shown), to = pageStart(target);
@@ -143,6 +143,7 @@ function goTo(target) {
     anim.cancel();
     fresh.classList.remove('moving');
     old.remove();
+    mine.after?.();
   } };
   anim.onfinish = mine.done;
 }
@@ -152,7 +153,19 @@ function turn(n) {
 }
 $('prev').onclick = () => turn(-1);
 $('next').onclick = () => turn(1);
-$('today').onclick = () => goTo({ view: shown.view, key: toKey(new Date()) });
+$('today').onclick = () => { goTo({ view: shown.view, key: toKey(new Date()) }); showToday(); };
+
+// On a phone the week is one long column, so bring today up unless all of it is already on screen.
+function showToday(behavior = 'smooth') {
+  if (flip) { flip.after = showToday; return; } // positions are only right once the page is flat
+  if (shown.view !== 'week' || !matchMedia('(max-width: 760px)').matches) return;
+  const el = $('pages').querySelector('.wday.today');
+  if (!el) return;
+  const { top, bottom } = el.getBoundingClientRect();
+  if (top >= 0 && bottom <= innerHeight) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) behavior = 'auto';
+  scrollTo({ top: scrollY + top - 12, behavior });
+}
 addEventListener('keydown', e => {
   if ($('editor').open || e.target.matches?.('[type=radio]') || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'ArrowLeft') turn(-1);
@@ -279,6 +292,7 @@ $('view').addEventListener('change', e => {
   shown = { view: e.target.value, key };
   try { localStorage.setItem(STORE + '-view', shown.view); } catch { /* not remembered */ }
   refresh();
+  showToday();
 });
 // A page left open overnight should move on to the new day.
 let lastDay = toKey(new Date());
@@ -322,3 +336,4 @@ function toast(text, undo) {
 }
 
 refresh();
+showToday('auto');

@@ -2,7 +2,7 @@
 
 A desk calendar for planning a baby's meals: up to three a day, each with grams of rice, beef, veges and eggs. No build step and no dependencies.
 
-"Meals a day" sets how many meals a new day opens with. Any single day can still have more or fewer.
+"Meals a day" sets how many meals a new day opens with. Any single day can still have more or fewer. On a phone the Week view opens at today.
 
 The Month and Week views show the same plan. Meals still to feed are outlined; meals checked as fed are filled in and can carry a note. Repeating or copying a plan never changes later days that were already fed.
 
