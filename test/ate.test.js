@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanMeals, setRange, toggleFed, copyPreviousWeek, weekOf, setAte, countAte } from '../public/plan.js';
 
-const A = { rice: 40, beef: 15, veg: 20, egg: 0 };
+const A = { items: [{ id: 'rice', g: 40 }, { id: 'beef', g: 15 }] };
 
 test('how much was eaten is recorded, cleared and never copied', () => {
   let d = setAte({ '2027-01-04': [{ ...A, fed: true }] }, '2027-01-04', 0, 'some');
