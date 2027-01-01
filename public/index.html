@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baby food calendar</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M3 14h26a13 13 0 0 1-26 0z' fill='%23264a5e'/><circle cx='16' cy='9' r='5' fill='%23f2b92c'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1 class="sr">Baby food calendar</h1>
+  <nav aria-label="Calendar">
+    <fieldset id="view" class="pick">
+      <legend class="sr">View</legend>
+      <label><input type="radio" name="view" value="month"><span>Month</span></label>
+      <label><input type="radio" name="view" value="week"><span>Week</span></label>
+    </fieldset>
+    <button id="prev">Previous</button>
+    <button id="today">Today</button>
+    <button id="next">Next</button>
+    <fieldset id="perday" class="pick">
+      <legend>Meals a day</legend>
+      <label><input type="radio" name="perday" value="1"><span>1</span></label>
+      <label><input type="radio" name="perday" value="2"><span>2</span></label>
+      <label><input type="radio" name="perday" value="3"><span>3</span></label>
+    </fieldset>
+  </nav>
+  <div class="stand">
+    <div class="rings" aria-hidden="true"></div>
+    <div id="pages"></div>
+  </div>
+  <footer>
+    <span>Plans are saved in this browser only.</span>
+    <button id="backup">Download backup</button>
+    <button id="restore">Open backup</button>
+    <input id="file" type="file" accept="application/json,.json" hidden>
+  </footer>
+</main>
+
+<dialog id="editor" aria-labelledby="ed-title">
+  <form id="form" novalidate>
+    <h2 id="ed-title"></h2>
+    <div id="meals"></div>
+    <button type="button" id="add">Add meal</button>
+    <label class="repeat">Repeat every day until <input type="date" id="until" required></label>
+    <p id="hint" aria-live="polite"></p>
+    <div class="actions">
+      <button type="button" id="cancel">Cancel</button>
+      <button type="submit" id="save" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status"><span></span><button id="undo">Undo</button></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
