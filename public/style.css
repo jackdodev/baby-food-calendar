@@ -44,6 +44,7 @@ nav button:hover, footer button:hover { background: #fff; }
 dl { display: flex; gap: 8px; margin: 0; }
 dl div { padding: 5px 12px; border-radius: 7px; min-width: 92px; }
 dt { font-size: 14px; } dd { margin: 0; font-weight: 600; font-size: 18px; }
+dd.left { font-weight: 400; font-size: 15px; white-space: nowrap; }
 .rice { background: var(--rice); } .beef { background: var(--beef); } .veg { background: var(--veg); } .egg { background: var(--egg); }
 
 .grid { flex: 1; display: grid; grid-template-rows: auto repeat(var(--weeks), minmax(98px, 1fr)); }
@@ -143,7 +144,7 @@ dialog h2 { margin: 0 0 16px; font-size: 26px; line-height: 1.1; }
   .stand { padding-bottom: 12px; }
   .page { padding: 28px 8px 12px; }
   .page h2 { font-size: 34px; padding-left: 4px; }
-  dl { width: 100%; gap: 4px; } dl div { flex: 1; min-width: 0; padding: 4px 7px; } dd { font-size: 16px; }
+  dl { width: 100%; gap: 4px; } dl div { flex: 1; min-width: 0; padding: 4px 7px; } dd { font-size: 16px; } dd.left { font-size: 14px; }
   .grid { flex: none; grid-template-rows: none; }
   .week { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .names span { padding: 0; text-align: center; } .names .prep-name { display: none; }

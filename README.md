@@ -13,4 +13,6 @@ The Month and Week views show the same plan. Meals still to feed are outlined; m
 - `public/app.js` calendar page, flipping, day editor, backup
 - `public/style.css` look, including the phone layout
 
+Each food shows the page's total and, once some meals are done, how much is left to prepare from today on.
+
 Plans are saved in the browser's localStorage, so each browser and address has its own. Move them with Download backup and Open backup.

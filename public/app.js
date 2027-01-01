@@ -1,5 +1,6 @@
 import { FOODS, MAX_MEALS, MAX_GRAMS, MAX_NOTE, weekOf, asPlan, hasFed, countFed, toggleFed, copyPreviousWeek, toKey, fromKey, addDays, daysBetween, monthWeeks,
   cleanMeals, cleanDays, cleanPerDay, totals, setRange, suggestMeal } from './plan.js';
+import { leftToPrepare } from './plan.js';
 
 const $ = id => document.getElementById(id);
 const STORE = 'baby-food-calendar';
@@ -85,6 +86,9 @@ function buildPage({ view, key }) {
   const month = view === 'month', week = weekOf(key), end = fromKey(week[6]);
   const keys = month ? daysBetween(toKey(new Date(y, m, 1)), toKey(new Date(y, m + 1, 0))) : week;
   const sum = totals(days, keys), count = countFed(days, keys);
+  const left = leftToPrepare(days, keys, today);
+  // Only worth a line while part of the page is done and part is still to come.
+  const showLeft = FOODS.some(f => left[f.key]) && FOODS.some(f => left[f.key] !== sum[f.key]);
   const sameMonth = week[0].slice(0, 7) === week[6].slice(0, 7);
   const name = month ? monthName(date) : `${shortDate(fromKey(week[0]))} – ${sameMonth ? end.getDate() : shortDate(end)}`;
   const el = document.createElement('section');
@@ -97,7 +101,7 @@ function buildPage({ view, key }) {
           <span class="key" aria-hidden="true"><i></i>To feed <i class="fed"></i>Fed</span></p>
       </div>
       <dl aria-label="Planned for this ${view}">
-        ${FOODS.map(f => `<div class="${f.key}"><dt>${f.name}</dt><dd>${grams(sum[f.key])} g</dd></div>`).join('')}
+        ${FOODS.map(f => `<div class="${f.key}"><dt>${f.name}</dt><dd>${grams(sum[f.key])} g</dd>${showLeft ? `<dd class="left">${grams(left[f.key])} g left</dd>` : ''}</div>`).join('')}
       </dl>
     </header>
     ${month ? monthGrid(y, m, today) : `<div class="days">${week.map(k => weekDay(k, today)).join('')}</div>

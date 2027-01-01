@@ -74,6 +74,13 @@ export function totals(days, keys) {
   return sum;
 }
 
+// What still has to be made: meals not fed yet, today or later. Missed meals in the past don't count.
+export function leftToPrepare(days, keys, today) {
+  const open = {};
+  for (const k of keys) if (k >= today && days[k]) open[k] = days[k].filter(m => !m.fed);
+  return totals(open, keys);
+}
+
 // The same amounts as a fresh plan, without the record of how it went.
 export const asPlan = meals => cleanMeals(cleanMeals(meals).map(({ fed, note, ...amounts }) => amounts));
 export const hasFed = meals => (meals ?? []).some(m => m.fed);
