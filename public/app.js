@@ -1,6 +1,8 @@
 import { FOODS, MAX_MEALS, MAX_GRAMS, MAX_NOTE, weekOf, asPlan, hasFed, countFed, toggleFed, copyPreviousWeek, toKey, fromKey, addDays, daysBetween, monthWeeks,
   cleanMeals, cleanDays, cleanPerDay, totals, setRange, suggestMeal } from './plan.js';
 
+import { ATE, setAte, countAte } from './plan.js';
+
 const $ = id => document.getElementById(id);
 const STORE = 'baby-food-calendar';
 const fmt = opts => d => d.toLocaleDateString('en-US', opts);
@@ -38,13 +40,17 @@ const pageStart = ({ view, key }) => view === 'month' ? key.slice(0, 7) : weekOf
 
 const describe = meals => meals.length
   ? meals.map((m, i) => `meal ${i + 1}${m.fed ? ' fed' : ''}: ` + (FOODS.filter(f => m[f.key]).map(f => `${f.name} ${m[f.key]} g`).join(', ') || 'no amounts')
+    + (m.fed && m.ate ? `, ${ATE.find(a => a.key === m.ate).says}` : '')
     + (m.fed && m.note ? `, note: ${m.note}` : '')).join('; ')
   : 'no meals planned';
 
 const openButton = (key, today) => `<button class="open" data-key="${key}" ${key === today ? 'aria-current="date"' : ''}
   aria-label="${longDate(fromKey(key))}, ${esc(describe(days[key] ?? []))}"></button>`;
 
-const fedBox = (key, i, m, today) => `<input type="checkbox" class="check" data-fed="${key}/${i}" ${m.fed ? 'checked' : ''}
+const ateButtons = (m, attrs) => `<div class="ate" role="group" aria-label="How much was eaten">${ATE.map(a =>
+  `<button type="button" ${attrs(a)} aria-pressed="${m.ate === a.key}" title="${a.says[0].toUpperCase() + a.says.slice(1)}">${a.name}</button>`).join('')}</div>`;
+
+const fedBox = (key, i, m, today) => `<input type="checkbox" class="check${m.fed && m.ate ? ` ate-${m.ate}` : ''}" data-fed="${key}/${i}" ${m.fed ? 'checked' : ''}
   ${key > today && !m.fed ? 'disabled title="You can check this on the day"' : ''} aria-label="Meal ${i + 1} fed, ${longDate(fromKey(key))}">`;
 
 function dayCell(key, month, today) {
@@ -52,8 +58,9 @@ function dayCell(key, month, today) {
   const lines = meals.map((m, i) => `<div class="meal${m.fed ? ' fed' : ''}">${fedBox(key, i, m, today)}${FOODS.map(f =>
     `<span class="amt ${f.key}${m[f.key] ? '' : ' none'}" style="--n:${m[f.key]}" aria-hidden="true">${m[f.key] || ''}</span>`).join('')}</div>`).join('');
   const allFed = meals.length && meals.every(m => m.fed);
-  return `<div class="day${d.getMonth() === month ? '' : ' other'}${key === today ? ' today' : ''}${allFed ? ' all-fed' : ''}">
-    ${openButton(key, today)}<span class="num" aria-hidden="true">${d.getDate()}</span>${lines}</div>`;
+  const left = ['none', 'some'].find(a => meals.some(m => m.fed && m.ate === a));
+  return `<div class="day${d.getMonth() === month ? '' : ' other'}${key === today ? ' today' : ''}${allFed ? ' all-fed' : ''}${left ? ` had-${left}` : ''}">
+    ${openButton(key, today)}<span class="num" aria-hidden="true">${d.getDate()}</span>${meals.some(m => m.fed && m.note) ? '<span class="has-note" aria-hidden="true">Note</span>' : ''}${lines}</div>`;
 }
 
 function weekDay(key, today) {
@@ -61,6 +68,7 @@ function weekDay(key, today) {
   const cards = meals.map((m, i) => `<div class="card${m.fed ? ' fed' : ''}">
       <label>${fedBox(key, i, m, today)}<span>Meal ${i + 1}${m.fed ? ' fed' : ''}</span></label>
       <div class="foods" aria-hidden="true">${FOODS.filter(f => m[f.key]).map(f => `<span class="amt ${f.key}">${f.name} <b>${m[f.key]} g</b></span>`).join('')}</div>
+      ${m.fed ? `<div class="went"><span aria-hidden="true">Ate</span>${ateButtons(m, a => `data-ate="${key}/${i}/${a.key}"`)}</div>` : ''}
       ${m.fed && m.note ? `<p class="note">${esc(m.note)}</p>` : ''}
     </div>`).join('');
   return `<div class="day wday${key === today ? ' today' : ''}">${openButton(key, today)}
@@ -84,6 +92,8 @@ function buildPage({ view, key }) {
   const today = toKey(new Date()), date = fromKey(key), y = date.getFullYear(), m = date.getMonth();
   const month = view === 'month', week = weekOf(key), end = fromKey(week[6]);
   const keys = month ? daysBetween(toKey(new Date(y, m, 1)), toKey(new Date(y, m + 1, 0))) : week;
+  const some = countAte(days, keys, 'some'), none = countAte(days, keys, 'none');
+  const went = [some && `<span class="went-some">${some} ate some</span>`, none && `<span class="went-none">${none} ate none</span>`].filter(Boolean).join(' ');
   const sum = totals(days, keys), count = countFed(days, keys);
   const sameMonth = week[0].slice(0, 7) === week[6].slice(0, 7);
   const name = month ? monthName(date) : `${shortDate(fromKey(week[0]))} – ${sameMonth ? end.getDate() : shortDate(end)}`;
@@ -93,7 +103,7 @@ function buildPage({ view, key }) {
     <header>
       <div>
         <h2>${name} <span class="year">${month ? y : end.getFullYear()}</span></h2>
-        <p class="count">${count.all ? `${count.fed} of ${count.all} meals fed` : 'No meals planned yet. Pick a day to start.'}
+        <p class="count">${count.all ? `${count.fed} of ${count.all} meals fed` : 'No meals planned yet. Pick a day to start.'} ${went}
           <span class="key" aria-hidden="true"><i></i>To feed <i class="fed"></i>Fed</span></p>
       </div>
       <dl aria-label="Planned for this ${view}">
@@ -107,11 +117,12 @@ function buildPage({ view, key }) {
 
 function refresh() {
   finishFlip();
-  const { key, fed } = document.activeElement?.dataset ?? {};
+  const { key, fed, ate } = document.activeElement?.dataset ?? {};
   $('pages').replaceChildren(buildPage(shown));
   $('view').querySelector(`[value="${shown.view}"]`).checked = true;
   $('perday').querySelector(`[value="${perDay}"]`).checked = true;
-  if (key || fed) $('pages').querySelector(key ? `[data-key="${key}"]` : `[data-fed="${fed}"]`)?.focus();
+  const again = key ? `[data-key="${key}"]` : fed ? `[data-fed="${fed}"]` : ate ? `[data-ate="${ate}"]` : '';
+  if (again) $('pages').querySelector(again)?.focus();
 }
 
 /* ---------- flipping ---------- */
@@ -175,6 +186,10 @@ let editing = null, draft = [];
 $('pages').addEventListener('click', e => {
   const key = e.target.closest('.open')?.dataset.key;
   if (key) openDay(key);
+  if (e.target.dataset.ate) {
+    const [k, i, ate] = e.target.dataset.ate.split('/');
+    store(setAte(days, k, Number(i), ate));
+  }
   if (e.target.closest('.copy')) {
     const { days: next, filled } = copyPreviousWeek(days, weekOf(shown.key));
     if (filled) store(next, `Copied last week to ${filled} ${filled === 1 ? 'day' : 'days'}`);
@@ -212,6 +227,7 @@ function drawMeals() {
         data-i="${i}" data-food="${f.key}" value="${m[f.key] || ''}" placeholder="0" aria-label="${f.name}, grams"><span>g</span></label>`).join('')}
       <input type="checkbox" class="check" data-i="${i}" data-check ${m.fed ? 'checked' : ''} ${editing > toKey(new Date()) && !m.fed ? 'disabled title="You can check this on the day"' : ''} aria-label="Fed">
       <button type="button" class="remove" data-remove="${i}" aria-label="Remove meal ${i + 1}">×</button>
+      <div class="how went" ${m.fed ? '' : 'hidden'}><span aria-hidden="true">Ate</span>${ateButtons(m, a => `data-i="${i}" data-eat="${a.key}"`)}</div>
       <input type="text" class="how" data-i="${i}" data-note maxlength="${MAX_NOTE}" value="${esc(m.note ?? '')}" placeholder="How was it? (optional)" aria-label="How was it?" ${m.fed ? '' : 'hidden'}>
     </div>`).join('')}` : '<p class="nomeals">No meals on this day.</p>';
   $('add').hidden = draft.length >= MAX_MEALS;
@@ -243,11 +259,17 @@ $('meals').addEventListener('input', e => {
   if (note !== undefined) draft[i].note = e.target.value;
   if (check !== undefined) {
     draft[i].fed = e.target.checked;
-    e.target.closest('.row').querySelector('.how').hidden = !e.target.checked;
+    for (const el of e.target.closest('.row').querySelectorAll('.how')) el.hidden = !e.target.checked;
   }
   if (food) { draft[i][food] = e.target.value; updateHint(); }
 });
 $('meals').addEventListener('click', e => {
+  const { eat } = e.target.dataset;
+  if (eat) {
+    const meal = draft[e.target.dataset.i];
+    meal.ate = meal.ate === eat ? undefined : eat;
+    for (const b of e.target.parentElement.children) b.setAttribute('aria-pressed', b.dataset.eat === meal.ate);
+  }
   const i = e.target.dataset.remove;
   if (i === undefined) return;
   draft.splice(i, 1);

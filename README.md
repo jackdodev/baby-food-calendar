@@ -4,7 +4,7 @@ A desk calendar for planning a baby's meals: up to three a day, each with grams 
 
 "Meals a day" sets how many meals a new day opens with. Any single day can still have more or fewer.
 
-The Month and Week views show the same plan. Meals still to feed are outlined; meals checked as fed are filled in and can carry a note. Repeating or copying a plan never changes later days that were already fed.
+The Month and Week views show the same plan. Meals still to feed are outlined; meals checked as fed are filled in and can carry how much was eaten (all, some or none) and a note. Repeating or copying a plan never changes later days that were already fed.
 
     npm run dev      # http://localhost:3400
     npm test

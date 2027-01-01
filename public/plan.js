@@ -40,9 +40,15 @@ export function cleanAmount(v) {
 }
 
 export const MAX_NOTE = 120;
+// How much of a fed meal was eaten. Optional.
+export const ATE = [
+  { key: 'all', name: 'All', says: 'ate all' },
+  { key: 'some', name: 'Some', says: 'ate some' },
+  { key: 'none', name: 'None', says: 'ate none' },
+];
 
 // Keeps up to three meals and drops those with no food in them, unless they were fed.
-// `fed` and `note` are only present when set.
+// `fed`, `ate` and `note` are only present when set.
 export function cleanMeals(meals) {
   if (!Array.isArray(meals)) return [];
   return meals
@@ -50,6 +56,7 @@ export function cleanMeals(meals) {
       const out = Object.fromEntries(FOODS.map(f => [f.key, cleanAmount(m?.[f.key])]));
       const note = typeof m?.note === 'string' ? m.note.trim().slice(0, MAX_NOTE) : '';
       if (m?.fed === true) out.fed = true;
+      if (ATE.some(a => a.key === m?.ate)) out.ate = m.ate;
       if (note) out.note = note;
       return out;
     })
@@ -75,7 +82,7 @@ export function totals(days, keys) {
 }
 
 // The same amounts as a fresh plan, without the record of how it went.
-export const asPlan = meals => cleanMeals(cleanMeals(meals).map(({ fed, note, ...amounts }) => amounts));
+export const asPlan = meals => cleanMeals(cleanMeals(meals).map(({ fed, ate, note, ...amounts }) => amounts));
 export const hasFed = meals => (meals ?? []).some(m => m.fed);
 
 export function countFed(days, keys) {
@@ -86,6 +93,16 @@ export function countFed(days, keys) {
 export function toggleFed(days, key, index) {
   const meals = days[key].map((m, i) => i === index ? { ...m, fed: !m.fed } : m);
   return { ...days, [key]: cleanMeals(meals) };
+}
+
+// Choosing the same answer again clears it.
+export function setAte(days, key, index, ate) {
+  const meals = days[key].map((m, i) => i === index ? { ...m, ate: m.ate === ate ? undefined : ate } : m);
+  return { ...days, [key]: cleanMeals(meals) };
+}
+
+export function countAte(days, keys, ate) {
+  return keys.flatMap(k => days[k] ?? []).filter(m => m.fed && m.ate === ate).length;
 }
 
 // Fills the days of a week that have no plan from the same weekdays a week earlier.
