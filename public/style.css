@@ -61,6 +61,19 @@ dt { font-size: 14px; } dd { margin: 0; font-weight: 600; font-size: 18px; }
 .check:hover { border-color: var(--ink); }
 .check:checked { border-color: var(--stand); background: var(--stand) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>") center / 100%; }
 .check:disabled { border-color: #c3d0d6; cursor: default; }
+.check.ate-some { border-color: var(--egg-d); background: var(--egg) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M4 8h8' stroke='%231d3341' stroke-width='2.4' stroke-linecap='round'/></svg>") center / 100%; }
+.check.ate-none { border-color: var(--beef-d); background: var(--beef-d) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M4.5 4.5l7 7m0-7l-7 7' stroke='white' stroke-width='2.4' stroke-linecap='round'/></svg>") center / 100%; }
+.went { display: flex; align-items: center; gap: 7px; margin-top: 7px; font-size: 15px; }
+.ate { position: relative; z-index: 1; pointer-events: auto; flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; max-width: 260px; }
+.ate button { border: 0; border-radius: 6px; padding: 4px 0; background: #fff; box-shadow: inset 0 0 0 1px #b4c5cd; font-size: 14px; }
+.ate button:hover { box-shadow: inset 0 0 0 1px var(--ink); }
+.ate [aria-pressed=true] { background: var(--stand); color: #fff; box-shadow: none; }
+.ate [aria-pressed=true]:nth-child(2) { background: var(--egg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--egg-d); }
+.ate [aria-pressed=true]:nth-child(3) { background: var(--beef-d); }
+.went-some, .went-none { margin-left: 10px; white-space: nowrap; }
+.went-some::before, .went-none::before { content: '–'; display: inline-block; width: 17px; height: 17px; line-height: 17px; margin-right: 5px; border-radius: 4px; text-align: center; background: var(--egg); color: var(--ink); }
+.went-none::before { content: '×'; background: var(--beef-d); color: #fff; }
+.has-note { position: absolute; top: 7px; right: 8px; font-size: 13px; color: var(--soft); }
 .num { font-weight: 600; min-width: 24px; height: 24px; line-height: 24px; padding: 0 4px; align-self: flex-start; text-align: center; border-radius: 12px; }
 .day.today .num { background: var(--stand); color: #fff; }
 .other .num { color: var(--soft); font-weight: 400; }
@@ -78,6 +91,7 @@ dt { font-size: 14px; } dd { margin: 0; font-weight: 600; font-size: 18px; }
 .prep b { font-weight: 600; }
 
 /* Week page */
+.card .went > span { display: none; }
 .days { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--line); }
 .wday { padding: 8px 7px 12px; min-height: 420px; }
 .wday:last-child { border-right: 0; }
@@ -108,6 +122,8 @@ dialog h2 { margin: 0 0 16px; font-size: 26px; line-height: 1.1; }
 .row { display: grid; grid-template-columns: 58px repeat(4, minmax(0, 1fr)) 26px 30px; gap: 8px; align-items: center; margin-bottom: 8px; }
 .row .check { width: 26px; height: 26px; }
 .how { grid-column: 2 / 6; border: 1px solid #8fa5b0; border-radius: 7px; padding: 8px 10px; min-width: 0; }
+.how.went { border: 0; padding: 0; margin: 0; }
+.how.went .ate button { padding: 8px 0; }
 .heads span[class] { border-radius: 6px; padding: 3px 0; text-align: center; font-size: 15px; }
 .field { display: flex; align-items: center; border: 1px solid #8fa5b0; border-radius: 7px; padding-right: 9px; color: var(--soft); }
 .field:focus-within { outline: 3px solid var(--stand); outline-offset: 1px; }
@@ -152,11 +168,16 @@ dialog h2 { margin: 0 0 16px; font-size: 26px; line-height: 1.1; }
   .num { align-self: center; }
   .meal { display: flex; gap: 1px; height: 9px; border-radius: 3px; overflow: hidden; }
   .meal .check { display: none; }
+  .card .went > span { display: inline; }
+  .has-note { top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 3px; background: var(--soft); font-size: 0; }
+  .ate button { padding: 8px 0; }
   .meal .amt { flex: var(--n) 0 0; font-size: 0; height: 9px; border-radius: 0; }
   .meal .amt.none { display: none; }
   .meal.fed .amt { background: var(--c); }
   .meal:not(.fed) .amt { box-shadow: inset 0 0 0 1px var(--c); }
   .all-fed .num::after { content: '✓'; font-size: 13px; margin-left: 2px; }
+  .had-some .num::after, .had-none .num::after { content: '–'; display: inline-block; width: 13px; height: 13px; line-height: 13px; vertical-align: 1px; border-radius: 3px; background: var(--egg); color: var(--ink); }
+  .had-none .num::after { content: '×'; background: var(--beef-d); color: #fff; }
   .key i { box-shadow: inset 0 0 0 1px var(--rice-d); } .key i.fed { background: var(--rice-d); }
   .days { display: block; flex: none; }
   .wday { display: grid; grid-template-columns: 50px minmax(0, 1fr); min-height: 58px; padding: 9px 2px; border-bottom: 1px solid var(--line); }
@@ -177,4 +198,7 @@ dialog h2 { margin: 0 0 16px; font-size: 26px; line-height: 1.1; }
   .card { padding: 6px 4px; }
   .foods .amt { padding: 0 5px; font-size: 13px; gap: 2px; }
   .card label { font-size: 14px; gap: 5px; }
+  .card .went { margin-inline: -2px; }
+  .card .ate { gap: 2px; }
+  .card .ate button { font-size: 12px; }
 }
