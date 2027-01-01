@@ -22,12 +22,6 @@
     <button id="prev">Previous</button>
     <button id="today">Today</button>
     <button id="next">Next</button>
-    <fieldset id="perday" class="pick">
-      <legend>Meals a day</legend>
-      <label><input type="radio" name="perday" value="1"><span>1</span></label>
-      <label><input type="radio" name="perday" value="2"><span>2</span></label>
-      <label><input type="radio" name="perday" value="3"><span>3</span></label>
-    </fieldset>
   </nav>
   <div class="stand">
     <div class="rings" aria-hidden="true"></div>
@@ -35,6 +29,7 @@
   </div>
   <footer>
     <span>Plans are saved in this browser only.</span>
+    <button id="foods">Edit foods</button>
     <button id="backup">Download backup</button>
     <button id="restore">Open backup</button>
     <input id="file" type="file" accept="application/json,.json" hidden>
@@ -44,13 +39,28 @@
 <dialog id="editor" aria-labelledby="ed-title">
   <form id="form" novalidate>
     <h2 id="ed-title"></h2>
+    <datalist id="known"></datalist>
     <div id="meals"></div>
     <button type="button" id="add">Add meal</button>
     <label class="repeat">Repeat every day until <input type="date" id="until" required></label>
-    <p id="hint" aria-live="polite"></p>
     <div class="actions">
+      <p id="hint" class="hint" aria-live="polite"></p>
       <button type="button" id="cancel">Cancel</button>
       <button type="submit" id="save" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="food-dialog" aria-labelledby="food-title">
+  <form id="food-form" novalidate>
+    <h2 id="food-title">Foods</h2>
+    <p class="about">Renaming a food or changing its category changes it on every day. Foods in use can't be removed.</p>
+    <ul id="food-list"></ul>
+    <button type="button" id="food-add">Add food</button>
+    <div class="actions">
+      <p id="food-hint" class="hint" aria-live="polite"></p>
+      <button type="button" id="food-cancel">Cancel</button>
+      <button type="submit" class="primary">Save</button>
     </div>
   </form>
 </dialog>

@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { monthWeeks, daysBetween, cleanMeals, cleanDays, totals, setRange, suggestMeal, toggleFed, countFed, copyPreviousWeek, weekOf } from '../public/plan.js';
 
-const A = { rice: 40, beef: 15, veg: 20, egg: 0 };
+const meal = (o, rest) => ({ items: Object.entries(o).map(([id, g]) => ({ id, g })), ...rest });
+const A = meal({ rice: 40, beef: 15, veg: 20 });
+const A60 = meal({ rice: 60, beef: 15, veg: 20 });
 
 test('month weeks cover the month in whole weeks', () => {
   for (let i = 0; i < 48; i++) {
@@ -19,12 +21,12 @@ test('ranges cross years and leap days', () => {
 });
 test('at most three meals, no empty or bad amounts', () => {
   assert.equal(cleanMeals([A, A, A, A]).length, 3);
-  assert.deepEqual(cleanMeals([{ rice: '' }, { rice: '12.34', beef: -5, veg: 'x', egg: 5000 }]), [{ rice: 12.3, beef: 0, veg: 0, egg: 999 }]);
+  assert.deepEqual(cleanMeals([meal({ rice: '' }), meal({ rice: '12.34', beef: -5, veg: 'x', egg: 5000 })]), [meal({ rice: 12.3, egg: 999 })]);
   assert.deepEqual(Object.keys(cleanDays({ '2027-02-30': [A], bad: [A], '2027-02-01': [A], '2027-02-02': [] })), ['2027-02-01']);
 });
 test('repeat, clear and totals', () => {
   let d = setRange({}, '2027-01-01', '2027-01-03', [A, A]);
-  assert.deepEqual(totals(d, daysBetween('2027-01-01', '2027-01-31')), { rice: 240, beef: 90, veg: 120, egg: 0 });
+  assert.deepEqual(totals(d, daysBetween('2027-01-01', '2027-01-31')), new Map([['rice', 240], ['beef', 90], ['veg', 120]]));
   d = setRange(d, '2027-01-02', '2027-01-02', []);
   assert.deepEqual(Object.keys(d), ['2027-01-01', '2027-01-03']);
   assert.deepEqual(suggestMeal(d, '2027-01-05', 1), A);
@@ -34,20 +36,20 @@ test('fed record stays on its own day', () => {
   let d = setRange({}, '2027-01-01', '2027-01-03', [A]);
   d = toggleFed(d, '2027-01-02', 0);
   assert.deepEqual(countFed(d, Object.keys(d)), { fed: 1, all: 3 });
-  const B = { ...A, rice: 60, fed: true, note: 'ate half' };
+  const B = { ...A60, fed: true, note: 'ate half' };
   d = setRange(d, '2027-01-01', '2027-01-04', [B]);
   assert.deepEqual(d['2027-01-01'], [B]);
   assert.deepEqual(d['2027-01-02'], [{ ...A, fed: true }]); // already fed: untouched
-  assert.deepEqual(d['2027-01-03'], [{ ...A, rice: 60 }]);
-  assert.deepEqual(suggestMeal(d, '2027-01-02', 0), { ...A, rice: 60 });
+  assert.deepEqual(d['2027-01-03'], [A60]);
+  assert.deepEqual(suggestMeal(d, '2027-01-02', 0), A60);
   const back = toggleFed(d, '2027-01-01', 0)['2027-01-01'][0];
   assert.equal(back.fed, undefined);
   assert.equal(back.note, 'ate half');
 });
 test('copy previous week fills only empty days', () => {
-  const d = { '2027-01-04': [{ ...A, fed: true }], '2027-01-05': [A], '2027-01-12': [{ ...A, rice: 1 }] };
+  const d = { '2027-01-04': [{ ...A, fed: true }], '2027-01-05': [A], '2027-01-12': [A60] };
   const r = copyPreviousWeek(d, weekOf('2027-01-13'));
   assert.equal(r.filled, 1);
   assert.deepEqual(r.days['2027-01-11'], [A]);
-  assert.equal(r.days['2027-01-12'][0].rice, 1);
+  assert.equal(r.days['2027-01-12'][0].items[0].g, 60);
 });

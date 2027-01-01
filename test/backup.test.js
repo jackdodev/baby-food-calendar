@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readBackup } from '../public/plan.js';
 
-const A = { rice: 40, beef: 15, veg: 20, egg: 0 };
+const A = { items: [{ id: 'rice', g: 40 }, { id: 'beef', g: 15 }] };
 
 test('a damaged backup is refused', () => {
   const ok = { app: 'x', days: { '2027-01-04': [A] } };
