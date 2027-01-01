@@ -67,6 +67,16 @@ export function cleanDays(days) {
   return out;
 }
 
+// The days in a backup file. Throws if it isn't one, or if it has days but none can be read,
+// so that a damaged file can't empty the calendar.
+export function readBackup(data, app) {
+  const raw = data?.app === app ? data.days : null;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('not a backup');
+  const days = cleanDays(raw);
+  if (Object.keys(raw).length && !Object.keys(days).length) throw new Error('damaged backup');
+  return days;
+}
+
 export function totals(days, keys) {
   const sum = Object.fromEntries(FOODS.map(f => [f.key, 0]));
   for (const k of keys) for (const m of days[k] ?? []) for (const f of FOODS) sum[f.key] += m[f.key];

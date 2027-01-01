@@ -1,3 +1,4 @@
+import { readBackup } from './plan.js';
 import { FOODS, MAX_MEALS, MAX_GRAMS, MAX_NOTE, weekOf, asPlan, hasFed, countFed, toggleFed, copyPreviousWeek, toKey, fromKey, addDays, daysBetween, monthWeeks,
   cleanMeals, cleanDays, cleanPerDay, totals, setRange, suggestMeal } from './plan.js';
 
@@ -18,17 +19,30 @@ function load() {
 }
 let { days, perDay } = load();
 
+const SAVE_FAILED = 'Could not save. This browser is blocking storage or it is full.';
 function store(next, message, nextPerDay = perDay) {
   const before = days, beforePerDay = perDay;
   try { localStorage.setItem(STORE, JSON.stringify({ version: 1, mealsPerDay: nextPerDay, days: next })); }
-  catch { toast('Could not save. This browser is blocking storage or it is full.'); return false; }
+  catch { toast(SAVE_FAILED); return false; }
   days = next;
   perDay = nextPerDay;
   refresh();
+  // An older Undo would also take back this change, so it goes away.
+  hideToast();
   if (message) toast(message, () => store(before, '', nextPerDay === beforePerDay ? perDay : beforePerDay));
   return true;
 }
-addEventListener('storage', e => { if (e.key === STORE || e.key === null) { ({ days, perDay } = load()); refresh(); } });
+addEventListener('storage', e => {
+  if (e.key !== STORE && e.key !== null) return;
+  const before = JSON.stringify(days[editing]);
+  ({ days, perDay } = load());
+  hideToast();
+  refresh();
+  if ($('editor').open) {
+    if (JSON.stringify(days[editing]) !== before) changedElsewhere = true;
+    updateHint();
+  }
+});
 
 /* ---------- calendar page ---------- */
 // `key` is any date on the shown page.
@@ -50,7 +64,7 @@ const fedBox = (key, i, m, today) => `<input type="checkbox" class="check" data-
 function dayCell(key, month, today) {
   const d = fromKey(key), meals = days[key] ?? [];
   const lines = meals.map((m, i) => `<div class="meal${m.fed ? ' fed' : ''}">${fedBox(key, i, m, today)}${FOODS.map(f =>
-    `<span class="amt ${f.key}${m[f.key] ? '' : ' none'}" style="--n:${m[f.key]}" aria-hidden="true">${m[f.key] || ''}</span>`).join('')}</div>`).join('');
+    `<span class="amt ${f.key}${m[f.key] ? '' : ' none'}${String(m[f.key]).length > 4 ? ' long' : ''}" style="--n:${m[f.key]}" aria-hidden="true">${m[f.key] || ''}</span>`).join('')}</div>`).join('');
   const allFed = meals.length && meals.every(m => m.fed);
   return `<div class="day${d.getMonth() === month ? '' : ' other'}${key === today ? ' today' : ''}${allFed ? ' all-fed' : ''}">
     ${openButton(key, today)}<span class="num" aria-hidden="true">${d.getDate()}</span>${lines}</div>`;
@@ -170,7 +184,7 @@ $('pages').addEventListener('touchend', e => {
 });
 
 /* ---------- day editor ---------- */
-let editing = null, draft = [];
+let editing = null, draft = [], changedElsewhere = false;
 
 $('pages').addEventListener('click', e => {
   const key = e.target.closest('.open')?.dataset.key;
@@ -188,6 +202,7 @@ $('pages').addEventListener('change', e => {
 
 function openDay(key) {
   editing = key;
+  changedElsewhere = false;
   draft = (days[key] ?? []).map(m => ({ ...m }));
   if (!draft.length) for (let i = 0; i < perDay; i++) addMeal();
   $('ed-title').textContent = longDate(fromKey(key));
@@ -222,14 +237,15 @@ function badInput() { return [...$('meals').querySelectorAll('input')].find(i =>
 
 function updateHint() {
   const until = $('until'), hint = $('hint');
-  let text = '', bad = false;
+  let text = changedElsewhere ? 'This day was just changed in another tab. Saving replaces that change.' : '', bad = false;
   if (badInput()) { text = `Amounts must be between 0 and ${MAX_GRAMS} g.`; bad = true; }
   else if (!until.validity.valid) { text = `Pick a date from ${shortDate(fromKey(editing))} up to one year later.`; bad = true; }
   else if (until.value > editing) {
     const later = daysBetween(addDays(editing, 1), until.value);
     const kept = later.filter(k => hasFed(days[k])).length;
     const planned = later.filter(k => days[k]).length - kept;
-    text = asPlan(draft).length ? `Plans the same meals on ${later.length + 1 - kept} days.` : `Clears ${later.length + 1 - kept} days.`;
+    if (text) text += ' ';
+    text += asPlan(draft).length ? `Plans the same meals on ${later.length + 1 - kept} days.` : `Clears ${later.length + 1 - kept} days.`;
     if (planned) text += ` Replaces what is planned on ${planned} later ${planned === 1 ? 'day' : 'days'}.`;
     if (kept) text += ` Leaves ${kept} already fed ${kept === 1 ? 'day' : 'days'} as ${kept === 1 ? 'it is' : 'they are'}.`;
   }
@@ -265,10 +281,15 @@ $('form').addEventListener('submit', e => {
   e.preventDefault();
   if (!updateHint()) { (badInput() ?? $('until')).focus(); return; }
   const until = $('until').value, meals = cleanMeals(draft);
+  if (until === editing && !meals.length && !days[editing]) { $('editor').close(); return; }
   const range = until > editing ? `${shortDate(fromKey(editing))} to ${shortDate(fromKey(until))}` : shortDate(fromKey(editing));
   if (store(setRange(days, editing, until, meals), `${meals.length ? 'Saved' : 'Cleared'} ${range}`)) {
     $('editor').close();
     $('pages').querySelector(`[data-key="${editing}"]`)?.focus();
+  } else {
+    hideToast(); // it would be behind the editor
+    $('hint').textContent = SAVE_FAILED;
+    $('hint').classList.add('bad');
   }
 });
 
@@ -280,12 +301,14 @@ $('view').addEventListener('change', e => {
   try { localStorage.setItem(STORE + '-view', shown.view); } catch { /* not remembered */ }
   refresh();
 });
-// A page left open overnight should move on to the new day.
+// A page left open overnight should move on to the new day, on screen or not.
 let lastDay = toKey(new Date());
-addEventListener('visibilitychange', () => {
+function checkDay() {
   const d = toKey(new Date());
   if (!document.hidden && d !== lastDay) { lastDay = d; refresh(); }
-});
+}
+addEventListener('visibilitychange', checkDay);
+setInterval(checkDay, 30_000);
 $('perday').addEventListener('change', e => { if (!store(days, '', cleanPerDay(e.target.value))) refresh(); });
 
 /* ---------- backup ---------- */
@@ -303,22 +326,22 @@ $('file').onchange = async e => {
   if (!file) return;
   try {
     const data = JSON.parse(await file.text());
-    if (data?.app !== STORE) throw 0;
-    const next = cleanDays(data.days);
-    store(next, `Opened backup with ${Object.keys(next).length} planned days`, cleanPerDay(data.mealsPerDay ?? perDay));
-  } catch { toast('That file is not a baby food calendar backup.'); }
+    const next = readBackup(data, STORE), n = Object.keys(next).length;
+    store(next, `Opened backup with ${n} planned ${n === 1 ? 'day' : 'days'}`, cleanPerDay(data.mealsPerDay ?? perDay));
+  } catch { toast('That file is not a baby food calendar backup, or it is damaged. Nothing was changed.'); }
 };
 
 /* ---------- toast ---------- */
 let timer;
+function hideToast() { $('toast').classList.remove('on'); }
 function toast(text, undo) {
   const t = $('toast');
   t.firstElementChild.textContent = text;
   $('undo').hidden = !undo;
-  $('undo').onclick = () => { t.classList.remove('on'); undo(); };
+  $('undo').onclick = () => { hideToast(); undo(); };
   t.classList.add('on');
   clearTimeout(timer);
-  timer = setTimeout(() => t.classList.remove('on'), 8000);
+  timer = setTimeout(hideToast, 8000);
 }
 
 refresh();
